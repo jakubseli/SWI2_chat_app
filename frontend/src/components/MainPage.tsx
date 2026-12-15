@@ -6,6 +6,7 @@ import axios from 'axios';
 
 var stompClient: any = null;
 var PICKUP_URL = "http://localhost:8081/api/queue";
+var HISTORY_URL = "http://localhost:8081/chatrooms/1/messages";
 
 const MainPage = (props: any) => {
 
@@ -34,7 +35,8 @@ const MainPage = (props: any) => {
     stompClientRef.current = stompClient;
     stompClient.activate();
 
-    pickupMessages();
+    // history first, so messages waiting in the queue land after it
+    loadHistory().then(pickupMessages);
 
     return () => {
       // Disconnect when component unmounts
@@ -55,7 +57,7 @@ const MainPage = (props: any) => {
   function sendMessage() {
     // Send a message to backend through WebSockets
     const client = stompClientRef.current;
-    if (client && client.connected) {
+    if (client && client.connected && message.trim()) {
       const payloadMessage = {
         senderName: props.user.username,
         receiverChatRoomId: 1,
@@ -72,26 +74,35 @@ const MainPage = (props: any) => {
     }
   }
 
+  // A message can arrive twice (in the history and in the queue), so skip ids already shown.
+  function addMessages(messages: PayloadMessage[]) {
+    setPrivateChats(prev => {
+      const next = new Map(prev);
+      messages.forEach((msg) => {
+        const chat = next.get(msg.receiverChatRoomId) ?? [];
+        if (!chat.some(m => m.messageId === msg.messageId)) {
+          next.set(msg.receiverChatRoomId, [...chat, msg]);
+        }
+      });
+      return next;
+    });
+  }
+
+  async function loadHistory() {
+    try {
+      const result = await axios.get<PayloadMessage[]>(HISTORY_URL);
+      addMessages(result.data);
+    } catch (e) {
+      console.log("Error: " + e);
+    }
+  }
+
   async function pickupMessages() {
     const params = new URLSearchParams([["userId", props.user.userId]]);
 
     try {
       const result = await axios.get<PayloadMessage[]>(PICKUP_URL, { params });
-
-      result.data.forEach((msg) => {
-        const chatId = msg.receiverChatRoomId;
-        console.log("Chat id is: " + chatId);
-
-        if (!privateChats.has(chatId)) {
-          privateChats.set(chatId, []);
-          console.log("Private chat created");
-        }
-
-        console.log("Adding message: " + msg.content);
-        privateChats.get(chatId)!.push(msg);
-
-        setPrivateChats(new Map(privateChats));
-      });
+      addMessages(result.data);
     } catch (e) {
       console.log("Error: " + e);
     }
@@ -166,6 +177,7 @@ const MainPage = (props: any) => {
 export default MainPage;
 
 export interface PayloadMessage {
+  messageId: number;
   senderName: string;
   receiverName: string;
   receiverChatRoomId: string;

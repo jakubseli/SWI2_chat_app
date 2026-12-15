@@ -32,12 +32,7 @@ public class UserService {
             user.addRoom(chatRoomRepository.findByChatNameIgnoreCase("Public"));
 
             ChatUser savedUser = userRepository.save(user);
-
-            Queue userQueue = rabbitMQConfig.createUserQueue(savedUser.getUserId().toString());
-            rabbitAdmin.declareQueue(userQueue);
-            rabbitAdmin.declareBinding(rabbitMQConfig.bindUserQueue(
-                    userQueue, rabbitMQConfig.chatroomExchange()
-            ));
+            declareUserQueue(savedUser);
 
             ret = "User registered successfully!";
         }
@@ -48,6 +43,8 @@ public class UserService {
         ChatUser user = userRepository.findChatUserByUsernameIgnoreCase(username);
         if (user != null) {
             if (user.getPassword().equals(password)) {
+                // users outlive RabbitMQ containers, so make sure the queue still exists
+                declareUserQueue(user);
                 return new UserToken(user.getUserId(), user.getUsername());
             } else {
                 throw new RuntimeException("Wrong password!");
@@ -55,5 +52,14 @@ public class UserService {
         } else {
             throw new IllegalArgumentException("Username does not exist!");
         }
+    }
+
+    // declaring is idempotent: an existing queue and its messages are kept
+    private void declareUserQueue(ChatUser user) {
+        Queue userQueue = rabbitMQConfig.createUserQueue(user.getUserId().toString());
+        rabbitAdmin.declareQueue(userQueue);
+        rabbitAdmin.declareBinding(rabbitMQConfig.bindUserQueue(
+                userQueue, rabbitMQConfig.chatroomExchange()
+        ));
     }
 }

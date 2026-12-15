@@ -16,15 +16,16 @@ public class ChatController {
 
     @MessageMapping("/message") // url: /app/message
     public PayloadMessage receivePublicMessage(@Payload PayloadMessage message) {
-        // odešle zprávu do queue všech uživatelů
-        chatMessageService.broadcastMessage(message);
+        // saved first, so an invalid message is never delivered to anyone
+        PayloadMessage saved = chatMessageService.saveMessage(message);
 
-        // todo: práce s databází
+        // odešle zprávu do queue všech uživatelů
+        chatMessageService.broadcastMessage(saved);
 
         // pošle zprávu přes websockety všem přihlášeným userům subscribnutých na /chatroom/1
-        String destination = "/chatroom/" + message.getReceiverChatRoomId();
-        messagingTemplate.convertAndSend(destination, message);
-        return message;
+        String destination = "/chatroom/" + saved.getReceiverChatRoomId();
+        messagingTemplate.convertAndSend(destination, saved);
+        return saved;
     }
 
     @MessageMapping("/private-message") // url: /user/username/private

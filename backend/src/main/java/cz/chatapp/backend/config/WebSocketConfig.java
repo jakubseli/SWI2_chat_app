@@ -13,6 +13,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         // http://localhost:8081/ws
         registry.addEndpoint("/ws").setAllowedOriginPatterns("*").withSockJS();
+        // handle each client's messages one by one, so they are saved in the order sent
+        registry.setPreserveReceiveOrder(true);
     }
 
     @Override

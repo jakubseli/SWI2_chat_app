@@ -1,5 +1,6 @@
 package cz.chatapp.backend.model.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -15,6 +16,7 @@ public class ChatUser {
     private UUID userId;
     @Column(nullable = false)
     private String username;
+    @JsonIgnore // never send passwords to clients (/users, /chatrooms)
     @Column(nullable = false)
     private String password;
 
