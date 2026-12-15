@@ -12,4 +12,5 @@ public class UserToken {
     private UUID userId;
     private String username;
     private String token;
+    private boolean guest;
 }

@@ -1,12 +1,14 @@
 package cz.chatapp.backend.model.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.Date;
 
 @Entity
-@Data
+@Getter
+@Setter
 public class Message {
     public static final int MAX_CONTENT_LENGTH = 2000;
 

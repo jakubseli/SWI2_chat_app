@@ -20,7 +20,8 @@ public class SessionService {
     private final Map<String, UserToken> sessions = new ConcurrentHashMap<>();
 
     public UserToken start(ChatUser user) {
-        UserToken session = new UserToken(user.getUserId(), user.getUsername(), UUID.randomUUID().toString());
+        UserToken session = new UserToken(
+                user.getUserId(), user.getUsername(), UUID.randomUUID().toString(), user.isGuest());
         sessions.put(session.getToken(), session);
         return session;
     }

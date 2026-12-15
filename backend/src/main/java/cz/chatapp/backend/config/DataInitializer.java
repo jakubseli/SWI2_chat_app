@@ -15,7 +15,7 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         ChatRoom chatRoom = new ChatRoom();
-        chatRoom.setChatName("Public");
+        chatRoom.setChatName(ChatRoom.PUBLIC_ROOM_NAME);
 
         if (chatRoomRepository.existsByChatNameIgnoreCase(chatRoom.getChatName())) {
             System.out.println("Chat room 'Public' already exists");

@@ -1,5 +1,7 @@
 package cz.chatapp.backend.service;
 
+import cz.chatapp.backend.exception.ForbiddenException;
+import cz.chatapp.backend.exception.NotFoundException;
 import cz.chatapp.backend.model.ChatRoomRepository;
 import cz.chatapp.backend.model.ChatUserRepository;
 import cz.chatapp.backend.model.MessageRepository;
@@ -13,9 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.amqp.core.QueueInformation;
-import org.springframework.amqp.rabbit.core.RabbitAdmin;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -31,22 +31,39 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ChatMessageServiceTest {
-    @Mock RabbitTemplate rabbitTemplate;
-    @Mock RabbitAdmin rabbitAdmin;
     @Mock ChatUserRepository chatUserRepository;
     @Mock ChatRoomRepository chatRoomRepository;
     @Mock MessageRepository messageRepository;
+    @Mock MessageQueueService messageQueueService;
+    @Mock SimpMessagingTemplate messagingTemplate;
     @InjectMocks ChatMessageService service;
 
-    private final ChatUser alice = new ChatUser();
-    private final ChatRoom publicRoom = new ChatRoom();
+    private final ChatUser alice = user("alice");
+    private final ChatUser bob = user("bob");
+    private final ChatRoom publicRoom = room(1, ChatRoom.PUBLIC_ROOM_NAME);
+    private final ChatRoom bobsRoom = room(2, "Bob's room");
+
+    private static ChatUser user(String name) {
+        ChatUser user = new ChatUser();
+        user.setUserId(UUID.randomUUID());
+        user.setUsername(name);
+        return user;
+    }
+
+    private static ChatRoom room(int id, String name) {
+        ChatRoom room = new ChatRoom();
+        room.setRoomId(id);
+        room.setChatName(name);
+        return room;
+    }
 
     @BeforeEach
     void setUp() {
-        alice.setUsername("alice");
-        publicRoom.setRoomId(1);
+        bob.addRoom(bobsRoom);
         lenient().when(chatUserRepository.findChatUserByUsernameIgnoreCase("alice")).thenReturn(alice);
+        lenient().when(chatUserRepository.findChatUserByUsernameIgnoreCase("bob")).thenReturn(bob);
         lenient().when(chatRoomRepository.findById(1)).thenReturn(Optional.of(publicRoom));
+        lenient().when(chatRoomRepository.findById(2)).thenReturn(Optional.of(bobsRoom));
         lenient().when(messageRepository.save(any())).thenAnswer(call -> {
             Message saved = call.getArgument(0);
             saved.setMessageId(42);
@@ -54,75 +71,64 @@ class ChatMessageServiceTest {
         });
     }
 
-    private static PayloadMessage payload(String sender, String roomId, String content) {
-        PayloadMessage payload = new PayloadMessage();
-        payload.setSenderName(sender);
-        payload.setReceiverChatRoomId(roomId);
-        payload.setContent(content);
-        payload.setDate("1999-01-01T00:00:00Z"); // a client's clock must not be trusted
-        return payload;
-    }
-
     @Test
-    void savesMessageAndReturnsItWithIdAndServerTime() {
-        PayloadMessage saved = service.saveMessage(payload("alice", "1", "hello"));
+    void savesMessageWithIdAndServerTime() {
+        PayloadMessage saved = service.send("alice", 1, "hello");
 
         assertThat(saved.getMessageId()).isEqualTo(42);
         assertThat(saved.getSenderName()).isEqualTo("alice");
-        assertThat(saved.getReceiverChatRoomId()).isEqualTo("1");
+        assertThat(saved.getRoomId()).isEqualTo(1);
         assertThat(saved.getContent()).isEqualTo("hello");
-        assertThat(saved.getDate()).doesNotStartWith("1999");
-        verify(messageRepository).save(any());
+        assertThat(saved.getDate()).isNotBlank();
     }
 
     @Test
-    void rejectsBlankMessage() {
-        assertThatThrownBy(() -> service.saveMessage(payload("alice", "1", "   ")))
-                .isInstanceOf(IllegalArgumentException.class);
+    void publicMessageGoesToTheQueuesAndThePublicTopic() {
+        PayloadMessage saved = service.send("alice", 1, "hello");
+
+        verify(messageQueueService).publish(saved);
+        verify(messagingTemplate).convertAndSend(ChatMessageService.PUBLIC_ROOM_TOPIC, saved);
+    }
+
+    @Test
+    void roomMessageNotifiesOnlyTheMembers() {
+        service.send("bob", 2, "hi room");
+
+        verify(messagingTemplate).convertAndSendToUser("bob", ChatMessageService.NOTIFY_QUEUE, 2);
+        verify(messagingTemplate, never()).convertAndSendToUser(
+                org.mockito.ArgumentMatchers.eq("alice"), anyString(), any());
+        verify(messagingTemplate, never()).convertAndSend(anyString(), any(Object.class));
+    }
+
+    @Test
+    void refusesNonMember() {
+        assertThatThrownBy(() -> service.send("alice", 2, "let me in"))
+                .isInstanceOf(ForbiddenException.class);
         verify(messageRepository, never()).save(any());
+        verify(messageQueueService, never()).publish(any());
     }
 
     @Test
-    void rejectsTooLongMessage() {
+    void rejectsBlankAndTooLongMessages() {
         String tooLong = "x".repeat(Message.MAX_CONTENT_LENGTH + 1);
-        assertThatThrownBy(() -> service.saveMessage(payload("alice", "1", tooLong)))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.send("alice", 1, "   ")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.send("alice", 1, tooLong)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.send("alice", 1, null)).isInstanceOf(IllegalArgumentException.class);
         verify(messageRepository, never()).save(any());
     }
 
     @Test
     void rejectsUnknownSender() {
-        assertThatThrownBy(() -> service.saveMessage(payload("mallory", "1", "hi")))
+        assertThatThrownBy(() -> service.send("mallory", 1, "hi"))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(messageRepository, never()).save(any());
     }
 
     @Test
-    void rejectsUnknownOrInvalidRoom() {
+    void rejectsMissingOrUnknownRoom() {
         when(chatRoomRepository.findById(99)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> service.saveMessage(payload("alice", "99", "hi")))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.saveMessage(payload("alice", "abc", "hi")))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.send("alice", 99, "hi")).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.send("alice", null, "hi")).isInstanceOf(IllegalArgumentException.class);
         verify(messageRepository, never()).save(any());
-    }
-
-    @Test
-    void pickupReturnsNothingWhenQueueIsGone() {
-        when(rabbitAdmin.getQueueInfo(anyString())).thenReturn(null);
-        assertThat(service.pickupMessages(UUID.randomUUID())).isEmpty();
-        verify(rabbitTemplate, never()).receiveAndConvert(anyString());
-    }
-
-    @Test
-    void pickupTakesEveryWaitingMessage() {
-        UUID userId = UUID.randomUUID();
-        String queue = "chatroom.queue." + userId;
-        PayloadMessage first = payload("alice", "1", "first");
-        PayloadMessage second = payload("alice", "1", "second");
-        when(rabbitAdmin.getQueueInfo(queue)).thenReturn(new QueueInformation(queue, 2, 0));
-        when(rabbitTemplate.receiveAndConvert(queue)).thenReturn(first, second, null);
-
-        assertThat(service.pickupMessages(userId)).containsExactly(first, second);
     }
 }

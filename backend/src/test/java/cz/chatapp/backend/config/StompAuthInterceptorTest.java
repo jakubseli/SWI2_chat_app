@@ -48,10 +48,10 @@ class StompAuthInterceptorTest {
     }
 
     @Test
-    void noTokenStaysAnonymous() {
-        Message<byte[]> connect = connectFrame(null);
-        interceptor.preSend(connect, null);
-        assertThat(userOf(connect)).isNull();
+    void noTokenIsRefused() {
+        // guests log in too, so a connection without a token is never allowed
+        assertThatThrownBy(() -> interceptor.preSend(connectFrame(null), null))
+                .isInstanceOf(MessageDeliveryException.class);
     }
 
     @Test

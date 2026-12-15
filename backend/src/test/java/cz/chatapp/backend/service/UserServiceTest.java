@@ -1,6 +1,5 @@
 package cz.chatapp.backend.service;
 
-import cz.chatapp.backend.config.RabbitMQConfig;
 import cz.chatapp.backend.exception.UnauthorizedException;
 import cz.chatapp.backend.exception.UsernameTakenException;
 import cz.chatapp.backend.model.ChatRoomRepository;
@@ -14,10 +13,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,7 +30,7 @@ import static org.mockito.Mockito.when;
 class UserServiceTest {
     @Mock ChatUserRepository userRepository;
     @Mock ChatRoomRepository chatRoomRepository;
-    @Mock RabbitAdmin rabbitAdmin;
+    @Mock MessageQueueService messageQueueService;
 
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4); // low cost keeps the test fast
     private final SessionService sessions = new SessionService();
@@ -39,8 +38,7 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new UserService(userRepository, chatRoomRepository,
-                new RabbitMQConfig(), rabbitAdmin, encoder, sessions);
+        service = new UserService(userRepository, chatRoomRepository, messageQueueService, encoder, sessions);
     }
 
     private ChatUser existingUser(String username, String password) {
@@ -54,7 +52,9 @@ class UserServiceTest {
 
     @Test
     void registerStoresHashedPasswordJoinsPublicAndCreatesQueue() {
-        when(chatRoomRepository.findByChatNameIgnoreCase("Public")).thenReturn(new ChatRoom());
+        ChatRoom publicRoom = new ChatRoom();
+        publicRoom.setRoomId(1);
+        when(chatRoomRepository.findByChatNameIgnoreCase("Public")).thenReturn(publicRoom);
         when(userRepository.save(any())).thenAnswer(call -> {
             ChatUser user = call.getArgument(0);
             user.setUserId(UUID.randomUUID());
@@ -68,7 +68,7 @@ class UserServiceTest {
         assertThat(saved.getValue().getPassword()).isNotEqualTo("secret");
         assertThat(encoder.matches("secret", saved.getValue().getPassword())).isTrue();
         assertThat(saved.getValue().getJoinedRooms()).hasSize(1);
-        verify(rabbitAdmin).declareQueue(any());
+        verify(messageQueueService).bindToRoom(saved.getValue().getUserId(), 1);
     }
 
     @Test
@@ -82,13 +82,17 @@ class UserServiceTest {
     @Test
     void loginStartsSessionForTheUser() {
         ChatUser alice = existingUser("alice", "secret");
+        ChatRoom publicRoom = new ChatRoom();
+        publicRoom.setRoomId(1);
+        when(chatRoomRepository.findByJoinedUsers_UserId(alice.getUserId())).thenReturn(List.of(publicRoom));
 
         UserToken login = service.login("alice", "secret");
 
         assertThat(login.getUserId()).isEqualTo(alice.getUserId());
         assertThat(login.getToken()).isNotBlank();
         assertThat(sessions.find(login.getToken())).map(UserToken::getUsername).contains("alice");
-        verify(rabbitAdmin).declareQueue(any()); // queue recreated in case RabbitMQ was reset
+        assertThat(login.isGuest()).isFalse();
+        verify(messageQueueService).bindToRoom(alice.getUserId(), 1); // in case RabbitMQ was reset
     }
 
     @Test
@@ -111,5 +115,34 @@ class UserServiceTest {
         service.logout(token);
 
         assertThat(sessions.find(token)).isEmpty();
+    }
+
+    @Test
+    void guestGetsASessionButNoQueue() {
+        when(userRepository.save(any())).thenAnswer(call -> {
+            ChatUser user = call.getArgument(0);
+            user.setUserId(UUID.randomUUID());
+            return user;
+        });
+
+        UserToken guest = service.loginAsGuest(" visitor ");
+
+        assertThat(guest.isGuest()).isTrue();
+        assertThat(guest.getUsername()).isEqualTo("visitor");
+        assertThat(sessions.find(guest.getToken())).isPresent();
+        verify(messageQueueService, never()).bindToRoom(any(), any());
+    }
+
+    @Test
+    void guestCannotTakeARegisteredName() {
+        existingUser("alice", "secret");
+        assertThatThrownBy(() -> service.loginAsGuest("alice")).isInstanceOf(UsernameTakenException.class);
+    }
+
+    @Test
+    void guestNameCannotBeUsedToLogIn() {
+        ChatUser guest = existingUser("visitor", "whatever");
+        guest.setGuest(true);
+        assertThatThrownBy(() -> service.login("visitor", "whatever")).isInstanceOf(UnauthorizedException.class);
     }
 }

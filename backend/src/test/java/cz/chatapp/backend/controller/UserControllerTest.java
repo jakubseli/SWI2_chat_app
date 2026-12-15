@@ -3,10 +3,12 @@ package cz.chatapp.backend.controller;
 import cz.chatapp.backend.exception.UnauthorizedException;
 import cz.chatapp.backend.exception.UsernameTakenException;
 import cz.chatapp.backend.model.dto.UserToken;
+import cz.chatapp.backend.service.SessionService;
 import cz.chatapp.backend.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,6 +21,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Checks the HTTP status codes and messages clients get back from /api/auth. */
 @WebMvcTest(UserController.class)
+@Import(SessionService.class) // the real one: LoggedInUserResolver checks tokens with it
 class UserControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean UserService userService;
@@ -60,7 +64,7 @@ class UserControllerTest {
     @Test
     void loginReturnsToken() throws Exception {
         when(userService.login("alice", "secret"))
-                .thenReturn(new UserToken(UUID.randomUUID(), "alice", "the-token"));
+                .thenReturn(new UserToken(UUID.randomUUID(), "alice", "the-token", false));
         postJson("/api/auth/login", "{\"username\":\"alice\",\"password\":\"secret\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("the-token"));
@@ -73,5 +77,17 @@ class UserControllerTest {
         postJson("/api/auth/login", "{\"username\":\"alice\",\"password\":\"wrong\"}")
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().string("Wrong username or password"));
+    }
+
+    @Test
+    void guestWithBlankNicknameReturns400() throws Exception {
+        postJson("/api/auth/guest", "{\"nickname\":\"\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("Nickname is required"));
+    }
+
+    @Test
+    void userListNeedsALogin() throws Exception {
+        mvc.perform(get("/api/users")).andExpect(status().isUnauthorized());
     }
 }

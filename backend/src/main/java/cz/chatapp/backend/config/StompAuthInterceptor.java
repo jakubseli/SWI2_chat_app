@@ -18,8 +18,8 @@ import java.security.Principal;
 /**
  * Checks the login token a client sends in the STOMP CONNECT frame (header "Authorization")
  * and remembers the user for the rest of the WebSocket session.
- * Without a token the session stays anonymous: it can read rooms but not send.
- * A wrong token is refused, so the client knows to log in again.
+ * Guests log in too (POST /api/auth/guest), so a missing or wrong token is refused,
+ * and the client knows to log in again.
  */
 @Component
 @AllArgsConstructor
@@ -31,12 +31,10 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
         if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {
             String token = accessor.getFirstNativeHeader(HttpHeaders.AUTHORIZATION);
-            if (token != null) {
-                UserToken user = sessionService.find(token)
-                        .orElseThrow(() -> new MessageDeliveryException("Not logged in or the login expired"));
-                Principal principal = user::getUsername;
-                accessor.setUser(principal);
-            }
+            UserToken user = sessionService.find(token)
+                    .orElseThrow(() -> new MessageDeliveryException("Not logged in or the login expired"));
+            Principal principal = user::getUsername;
+            accessor.setUser(principal);
         }
         return message;
     }

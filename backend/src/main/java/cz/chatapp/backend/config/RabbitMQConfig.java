@@ -1,33 +1,25 @@
 package cz.chatapp.backend.config;
 
-import org.springframework.amqp.core.*;
+import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.rabbit.annotation.EnableRabbit;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.DefaultJacksonJavaTypeMapper;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.UUID;
 
+/**
+ * Every user has one durable queue. It is bound to the exchange once per room the user is in
+ * (routing key "room.{id}"), so a message reaches exactly the members of its room.
+ */
 @EnableRabbit
 @Configuration
 public class RabbitMQConfig {
-    @Value("${spring.rabbitmq.username}")
-    private String username;
-    @Value("${spring.rabbitmq.password}")
-    private String password;
-    @Value("${spring.rabbitmq.host}")
-    private String host;
-    @Value("${spring.rabbitmq.virtual-host}")
-    private String virtualHost;
-
-    public static final String CHATROOM_EXCHANGE = "chatroom.exchange";
-
-
+    public static final String CHAT_EXCHANGE = "chat.exchange";
 
     @Bean
     public JacksonJsonMessageConverter jacksonJsonMessageConverter() {
@@ -53,20 +45,15 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public FanoutExchange chatroomExchange() {
-        return new FanoutExchange(CHATROOM_EXCHANGE);
+    public DirectExchange chatExchange() {
+        return new DirectExchange(CHAT_EXCHANGE);
     }
 
     public static String userQueueName(UUID userId) {
         return "chatroom.queue." + userId;
     }
 
-    public Queue createUserQueue(UUID userId) {
-        // durable: RabbitMQ 4 rejects transient non-exclusive queues
-        return new Queue(userQueueName(userId), true);
-    }
-
-    public Binding bindUserQueue(Queue queue, FanoutExchange exchange) {
-        return BindingBuilder.bind(queue).to(exchange);
+    public static String roomRoutingKey(Integer roomId) {
+        return "room." + roomId;
     }
 }

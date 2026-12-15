@@ -1,34 +1,33 @@
-import { useState } from 'react'
-import './App.css'
-import { Route, Routes } from 'react-router-dom'
-import Home from './components/Home'
-import Signup from './components/Signup'
-import NewLogin from './components/NewLogin'
+import { useCallback, useState } from 'react';
+import type { Session } from './api';
+import AuthPage from './components/AuthPage';
+import ChatPage from './components/ChatPage';
 
-function App() {
+const STORAGE_KEY = 'session';
 
-  const [user, setUser] = useState(getUserToken());
-
-  function getUserToken() {
-    let userToken = JSON.parse(localStorage.getItem('userToken') || '""');
-
-    return userToken;
+function loadSession(): Session | null {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+  } catch {
+    return null;
   }
-
-  function setUserToken(userToken: any) {
-    localStorage.setItem('userToken', JSON.stringify(userToken));
-    setUser(userToken);
-  }
-
-  return (
-    <div className='App'>
-      <Routes>
-        <Route path='/' element={<Home user={user} setUserToken={setUserToken} />} />
-        <Route path='/signup' element={<Signup />} />
-        <Route path='/newlogin' element={<NewLogin />} />
-      </Routes>
-    </div>
-  )
 }
 
-export default App
+export default function App() {
+  // kept in localStorage, so a page reload stays logged in
+  const [session, setSession] = useState<Session | null>(loadSession);
+
+  const startSession = useCallback((newSession: Session) => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newSession));
+    setSession(newSession);
+  }, []);
+
+  const endSession = useCallback(() => {
+    localStorage.removeItem(STORAGE_KEY);
+    setSession(null);
+  }, []);
+
+  return session
+    ? <ChatPage key={session.token} session={session} onSessionEnd={endSession} />
+    : <AuthPage onLogin={startSession} />;
+}
