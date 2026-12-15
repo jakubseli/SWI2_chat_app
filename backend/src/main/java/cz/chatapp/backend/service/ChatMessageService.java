@@ -8,15 +8,20 @@ import cz.chatapp.backend.model.dto.PayloadMessage;
 import cz.chatapp.backend.model.entity.ChatUser;
 import cz.chatapp.backend.model.entity.Message;
 import lombok.AllArgsConstructor;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
+import java.util.UUID;
 
 @AllArgsConstructor
 @Service
 public class ChatMessageService {
     private final RabbitTemplate rabbitTemplate;
+    private final RabbitAdmin rabbitAdmin;
     private final ChatUserRepository chatUserRepository;
     private final ChatRoomRepository chatRoomRepository;
     private final MessageRepository messageRepository;
@@ -24,6 +29,21 @@ public class ChatMessageService {
     public void broadcastMessage(PayloadMessage message) {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.CHATROOM_EXCHANGE, "", message);
+    }
+
+    /** Takes every message waiting in the user's queue. Each message is returned only once. */
+    public List<PayloadMessage> pickupMessages(UUID userId) {
+        String queueName = RabbitMQConfig.userQueueName(userId);
+        List<PayloadMessage> messages = new ArrayList<>();
+        // the queue is gone if RabbitMQ was reset since login; logging in again recreates it
+        if (rabbitAdmin.getQueueInfo(queueName) == null) {
+            return messages;
+        }
+        Object message;
+        while ((message = rabbitTemplate.receiveAndConvert(queueName)) != null) {
+            messages.add((PayloadMessage) message);
+        }
+        return messages;
     }
 
     /**

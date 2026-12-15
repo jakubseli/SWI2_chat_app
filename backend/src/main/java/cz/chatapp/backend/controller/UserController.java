@@ -4,35 +4,34 @@ import cz.chatapp.backend.model.dto.LoginRequest;
 import cz.chatapp.backend.model.dto.RegistrationRequest;
 import cz.chatapp.backend.model.dto.UserToken;
 import cz.chatapp.backend.service.UserService;
+import jakarta.validation.Valid;
+import lombok.AllArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+/** Errors (400, 401, 409) are turned into responses by {@link RestErrorHandler}. */
 @RestController
 @RequestMapping("/api/auth")
+@AllArgsConstructor
 public class UserController {
     private final UserService userService;
 
-    public UserController(UserService userService) {
-        this.userService = userService;
-    }
-
-    @RequestMapping(value = "/register", produces = "application/json", method = RequestMethod.POST)
-    public ResponseEntity<String> registerUser(@RequestBody RegistrationRequest registrationDTO) {
-        String ret = userService.registerUser(registrationDTO.getUsername(), registrationDTO.getPassword());
-
-        return new ResponseEntity<>(ret, HttpStatus.OK);
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public String registerUser(@Valid @RequestBody RegistrationRequest request) {
+        userService.registerUser(request.getUsername(), request.getPassword());
+        return "User registered successfully!";
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Object> loginUser(@RequestBody LoginRequest loginDTO) {
-        try {
-            UserToken userToken = userService.login(loginDTO.getUsername(), loginDTO.getPassword());
-            return new ResponseEntity<>(userToken, HttpStatus.OK);
-        } catch (IllegalArgumentException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.UNAUTHORIZED);
-        }
+    public UserToken loginUser(@RequestBody LoginRequest request) {
+        return userService.login(request.getUsername(), request.getPassword());
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logoutUser(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token) {
+        userService.logout(token);
     }
 }

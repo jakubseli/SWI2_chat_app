@@ -2,8 +2,9 @@ import { Alert, Box, Button, styled, TextField } from '@mui/material';
 import axios from 'axios';
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom';
+import { API_URL } from '../config';
 
-const LOGIN_TOKEN_URL = "http://localhost:8081/api/auth/login";
+const LOGIN_TOKEN_URL = `${API_URL}/api/auth/login`;
 
 const LoginButton = styled(Button)({
   background: 'linear-gradient(45deg, #17afb4, #00ff66)',

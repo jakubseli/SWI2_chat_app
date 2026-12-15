@@ -13,13 +13,17 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.amqp.core.QueueInformation;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -28,6 +32,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ChatMessageServiceTest {
     @Mock RabbitTemplate rabbitTemplate;
+    @Mock RabbitAdmin rabbitAdmin;
     @Mock ChatUserRepository chatUserRepository;
     @Mock ChatRoomRepository chatRoomRepository;
     @Mock MessageRepository messageRepository;
@@ -100,5 +105,24 @@ class ChatMessageServiceTest {
         assertThatThrownBy(() -> service.saveMessage(payload("alice", "abc", "hi")))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void pickupReturnsNothingWhenQueueIsGone() {
+        when(rabbitAdmin.getQueueInfo(anyString())).thenReturn(null);
+        assertThat(service.pickupMessages(UUID.randomUUID())).isEmpty();
+        verify(rabbitTemplate, never()).receiveAndConvert(anyString());
+    }
+
+    @Test
+    void pickupTakesEveryWaitingMessage() {
+        UUID userId = UUID.randomUUID();
+        String queue = "chatroom.queue." + userId;
+        PayloadMessage first = payload("alice", "1", "first");
+        PayloadMessage second = payload("alice", "1", "second");
+        when(rabbitAdmin.getQueueInfo(queue)).thenReturn(new QueueInformation(queue, 2, 0));
+        when(rabbitTemplate.receiveAndConvert(queue)).thenReturn(first, second, null);
+
+        assertThat(service.pickupMessages(userId)).containsExactly(first, second);
     }
 }

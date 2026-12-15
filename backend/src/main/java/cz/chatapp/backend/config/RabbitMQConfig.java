@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.UUID;
+
 @EnableRabbit
 @Configuration
 public class RabbitMQConfig {
@@ -55,9 +57,13 @@ public class RabbitMQConfig {
         return new FanoutExchange(CHATROOM_EXCHANGE);
     }
 
-    public Queue createUserQueue(String userId) {
+    public static String userQueueName(UUID userId) {
+        return "chatroom.queue." + userId;
+    }
+
+    public Queue createUserQueue(UUID userId) {
         // durable: RabbitMQ 4 rejects transient non-exclusive queues
-        return new Queue("chatroom.queue." + userId, true);
+        return new Queue(userQueueName(userId), true);
     }
 
     public Binding bindUserQueue(Queue queue, FanoutExchange exchange) {

@@ -1,5 +1,6 @@
 body{
-    height:100vh;
+    /* min-height, not height: a fixed height pushed a long chat above the top of the page */
+    min-height:100vh;
     display: flex;
     margin: 0;
     padding: 0;

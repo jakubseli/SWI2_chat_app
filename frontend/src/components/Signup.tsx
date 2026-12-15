@@ -2,8 +2,9 @@ import { Alert, Box, Button, TextField } from '@mui/material';
 import axios from 'axios';
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom';
+import { API_URL } from '../config';
 
-const SIGNUP_TOKEN_URL = "http://localhost:8081/api/auth/register";
+const SIGNUP_TOKEN_URL = `${API_URL}/api/auth/register`;
 
 const Signup = () => {
   const [username, setUsername] = useState('');
@@ -15,6 +16,7 @@ const Signup = () => {
   const [signupButtonClicked, setSignupButtonClicked] = useState(false);
 
   const [responseMsg, setResponseMsg] = useState('');
+  const [signupOk, setSignupOk] = useState(false);
 
   useEffect(() => {
     setValidUsername(username.length > 0);
@@ -35,10 +37,13 @@ const Signup = () => {
     
     axios.post(SIGNUP_TOKEN_URL, signupBody)
       .then(response => {
+        setSignupOk(true);
         setResponseMsg(response.data);
       })
-      .catch(() => {
-        setResponseMsg("Cannot access registration server!");
+      .catch(error => {
+        setSignupOk(false);
+        // the server says what is wrong (name taken, too long...); no response means it is down
+        setResponseMsg(error.response?.data || "Cannot access registration server!");
       });
 
     setSignupButtonClicked(false);
@@ -69,7 +74,7 @@ const Signup = () => {
         )}
 
         {responseMsg ? (
-          <Alert variant='standard' severity='error'>{responseMsg}</Alert>
+          <Alert variant='standard' severity={signupOk ? 'success' : 'error'}>{responseMsg}</Alert>
         ) : (
           <></>
         )}

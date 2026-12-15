@@ -1,39 +1,48 @@
-import { Button, Box, TextField } from '@mui/material';
+import { Alert, Button, Box, TextField } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
 import axios from 'axios';
+import { API_URL } from '../config';
 
-var stompClient: any = null;
-var PICKUP_URL = "http://localhost:8081/api/queue";
-var HISTORY_URL = "http://localhost:8081/chatrooms/1/messages";
+const PICKUP_URL = `${API_URL}/api/queue`;
+const HISTORY_URL = `${API_URL}/chatrooms/1/messages`;
+const LOGOUT_URL = `${API_URL}/api/auth/logout`;
 
 const MainPage = (props: any) => {
 
   const [message, setMessage] = useState("");
-  const [privateChats, setPrivateChats] = 
+  const [sendError, setSendError] = useState("");
+  const [privateChats, setPrivateChats] =
   useState<Map<string, PayloadMessage[]>>(new Map());
 
   const stompClientRef = useRef<Client | null>(null);
 
+  // the login token proves who we are, both to REST endpoints and to the WebSocket
+  const authHeaders = { Authorization: props.user.token };
+
   useEffect(() => {
-    let sock = new SockJS("http://localhost:8081/ws");
-    stompClient = new Client({
-      webSocketFactory: () => sock,
+    const client = new Client({
+      // a new socket for every (re)connect: a closed SockJS socket cannot be reused
+      webSocketFactory: () => new SockJS(`${API_URL}/ws`),
+      connectHeaders: authHeaders,
       reconnectDelay: 5000,
       debug: (str) => console.log(str),
       onConnect: () => {
         console.log("Connected to WebSocket");
-        stompClient.subscribe("/chatroom/1", onPublicMessageReceived);
+        client.subscribe("/chatroom/1", onPublicMessageReceived);
+        // the server explains here why it refused one of our messages
+        client.subscribe("/user/queue/errors", (frame) => setSendError(frame.body));
       },
       onStompError: (frame) => {
+        // the server refuses the connection when the login is no longer valid
         console.error("Broker reported error: " + frame.headers["message"]);
-        console.error("Additional info: " + frame.body);
+        endSession();
       },
     });
 
-    stompClientRef.current = stompClient;
-    stompClient.activate();
+    stompClientRef.current = client;
+    client.activate();
 
     // history first, so messages waiting in the queue land after it
     loadHistory().then(pickupMessages);
@@ -47,7 +56,7 @@ const MainPage = (props: any) => {
     };
 
   }, []);
-  
+
   function onPublicMessageReceived(payload: any) {
     let payloadData = JSON.parse(payload.body);
     console.log("Message received from: " + payloadData.senderName);
@@ -55,22 +64,16 @@ const MainPage = (props: any) => {
   }
 
   function sendMessage() {
-    // Send a message to backend through WebSockets
+    // Send a message to backend through WebSockets; the server fills in the sender and time
     const client = stompClientRef.current;
     if (client && client.connected && message.trim()) {
-      const payloadMessage = {
-        senderName: props.user.username,
-        receiverChatRoomId: 1,
-        content: message,
-        date: new Date(),
-      };
-
       client.publish({
         destination: "/app/message",
-        body: JSON.stringify(payloadMessage),
+        body: JSON.stringify({ receiverChatRoomId: "1", content: message }),
       });
 
       setMessage("");
+      setSendError("");
     }
   }
 
@@ -98,23 +101,29 @@ const MainPage = (props: any) => {
   }
 
   async function pickupMessages() {
-    const params = new URLSearchParams([["userId", props.user.userId]]);
-
     try {
-      const result = await axios.get<PayloadMessage[]>(PICKUP_URL, { params });
+      const result = await axios.get<PayloadMessage[]>(PICKUP_URL, { headers: authHeaders });
       addMessages(result.data);
     } catch (e) {
       console.log("Error: " + e);
+      if (axios.isAxiosError(e) && e.response?.status === 401) {
+        endSession(); // login expired, e.g. the backend restarted
+      }
     }
   }
 
-  function logout() {
-    // Unsubscribe from all active subscriptions
+  function endSession() {
     if (stompClientRef.current && stompClientRef.current.active) {
       stompClientRef.current.deactivate(); // disconnect
       console.log("Disconnected from WebSockets");
     }
     props.setUserToken("");
+  }
+
+  function logout() {
+    // tell the server to forget the token; log out locally even if that fails
+    axios.post(LOGOUT_URL, null, { headers: authHeaders }).catch(() => {});
+    endSession();
   }
 
   return (
@@ -128,6 +137,12 @@ const MainPage = (props: any) => {
       <Button variant="contained" onClick={sendMessage}>
         Send
       </Button>
+
+      {sendError ? (
+        <Alert variant='standard' severity='error' onClose={() => setSendError("")}>{sendError}</Alert>
+      ) : (
+        <></>
+      )}
 
       <Box>
         {(privateChats.get("1") ?? []).map((msg, index) => (
