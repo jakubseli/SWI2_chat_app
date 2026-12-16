@@ -27,7 +27,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Checks the HTTP status codes and messages clients get back from /api/auth. */
 @WebMvcTest(UserController.class)
 @Import(SessionService.class) // the real one: LoggedInUserResolver checks tokens with it
 class UserControllerTest {

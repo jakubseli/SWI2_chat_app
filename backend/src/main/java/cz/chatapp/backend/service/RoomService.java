@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Group rooms (create, join, leave), direct chats and room history. */
 @AllArgsConstructor
 @Service
 @Transactional
@@ -27,7 +26,6 @@ public class RoomService {
     private final MessageRepository messageRepository;
     private final MessageQueueService messageQueueService;
 
-    /** The rooms and direct chats in the user's sidebar; guests only have the Public room. */
     @Transactional(readOnly = true)
     public List<ChatRoomDto> myRooms(UserToken user) {
         List<ChatRoom> rooms = user.isGuest()
@@ -36,7 +34,6 @@ public class RoomService {
         return rooms.stream().map(room -> ChatRoomDto.from(room, user.getUserId())).toList();
     }
 
-    /** Every group room, to browse and join. Direct chats are never listed. */
     @Transactional(readOnly = true)
     public List<ChatRoomDto> groupRooms(UserToken user) {
         return chatRoomRepository.findByDirectFalseOrderByChatNameAsc().stream()
@@ -79,7 +76,6 @@ public class RoomService {
         messageQueueService.unbindFromRoom(member.getUserId(), roomId);
     }
 
-    /** The direct chat between the user and {@code username}, created on first use. */
     public ChatRoomDto openDirectChat(UserToken user, String username) {
         ChatUser me = registeredUser(user);
         ChatUser other = chatUserRepository.findChatUserByUsernameIgnoreCase(username);

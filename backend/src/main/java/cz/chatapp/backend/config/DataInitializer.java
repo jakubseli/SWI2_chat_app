@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
-/** Creates the "Public" room on startup if the database does not have it yet. */
 @Component
 @AllArgsConstructor
 public class DataInitializer implements CommandLineRunner {

@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Rooms and direct chats of the logged-in user (the UserToken parameter). */
 @RestController
 @RequestMapping("/api/rooms")
 @AllArgsConstructor

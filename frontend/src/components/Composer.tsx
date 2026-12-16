@@ -20,7 +20,6 @@ export default function Composer({ roomName, connected, onSend }: Props) {
     if (canSend && onSend(text)) setText('');
   }
 
-  // Enter sends, Shift+Enter starts a new line
   function onKeyDown(e: KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();

@@ -16,7 +16,6 @@ import static cz.chatapp.backend.config.RabbitMQConfig.CHAT_EXCHANGE;
 import static cz.chatapp.backend.config.RabbitMQConfig.roomRoutingKey;
 import static cz.chatapp.backend.config.RabbitMQConfig.userQueueName;
 
-/** Delivers messages through RabbitMQ: one queue per user, bound to each room the user is in. */
 @AllArgsConstructor
 @Service
 public class MessageQueueService {
@@ -34,7 +33,6 @@ public class MessageQueueService {
         rabbitAdmin.removeBinding(binding(userId, roomId));
     }
 
-    /** Puts a saved message into the queue of every member of its room. */
     public void publish(PayloadMessage message) {
         rabbitTemplate.convertAndSend(CHAT_EXCHANGE, roomRoutingKey(message.getRoomId()), message);
     }

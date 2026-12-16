@@ -21,7 +21,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 
-/** The backend's REST API. Every call runs in the background and completes a future. */
 public class ApiClient {
     private final String baseUrl;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
@@ -33,7 +32,6 @@ public class ApiClient {
         this.baseUrl = baseUrl;
     }
 
-    /** Sent as the Authorization header from now on; null after logout. */
     public void setToken(String token) {
         this.token = token;
     }
@@ -91,7 +89,6 @@ public class ApiClient {
         return send("GET", "/api/rooms/" + roomId + "/messages", null, listOf(ChatMessage.class));
     }
 
-    /** Takes the messages waiting in this user's RabbitMQ queue. */
     public CompletableFuture<List<ChatMessage>> pickup() {
         return send("GET", "/api/queue", null, listOf(ChatMessage.class));
     }
@@ -108,7 +105,6 @@ public class ApiClient {
         }
     }
 
-    /** A sentence to show the user for a failed call. */
     public static String describe(Throwable error) {
         Throwable cause = unwrap(error);
         if (cause instanceof ApiException) {

@@ -14,7 +14,6 @@ import java.util.List;
 public class RabbitMQController {
     private final MessageQueueService messageQueueService;
 
-    /** Messages waiting in the logged-in user's queue; the token decides whose queue it is. */
     @GetMapping(value = "/api/queue")
     public List<PayloadMessage> getMessages(UserToken user) {
         return messageQueueService.pickup(user.getUserId());

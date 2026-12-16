@@ -11,7 +11,6 @@ import { initial, nameColor } from '../util';
 interface Props {
   api: ChatApi;
   onClose: () => void;
-  /** Called with the room to open once it is joined, created or started. */
   onOpen: (room: Room) => void;
 }
 

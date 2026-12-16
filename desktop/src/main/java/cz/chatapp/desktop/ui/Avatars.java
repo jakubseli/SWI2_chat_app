@@ -5,7 +5,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
-/** A colored circle with the first letter of a name, the same color as in the web app. */
 final class Avatars {
     private Avatars() {
     }

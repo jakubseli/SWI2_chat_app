@@ -9,7 +9,6 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
-/** The desktop client. Start the backend first, then: ./mvnw javafx:run */
 public class ChatDesktopApp extends Application {
     // where the Spring Boot backend runs; change with -Dchat.server=http://host:port
     private static final String SERVER = System.getProperty("chat.server", "http://localhost:8081");

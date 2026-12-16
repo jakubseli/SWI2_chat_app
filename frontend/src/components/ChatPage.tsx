@@ -100,7 +100,6 @@ export default function ChatPage({ session, onSessionEnd }: Props) {
           else pickup();
         });
         client.subscribe('/user/queue/notify', pickup);
-        // the server explains here why it refused one of our messages
         client.subscribe('/user/queue/errors', frame => setNotice(frame.body));
         pickup(); // whatever arrived while we were away
       },
@@ -117,7 +116,6 @@ export default function ChatPage({ session, onSessionEnd }: Props) {
     };
   }, [session, reloadRooms, addMessages, pickup, onSessionEnd]);
 
-  // history is loaded the first time a room is opened
   useEffect(() => {
     if (activeRoomId === null || historyLoaded.current.has(activeRoomId)) return;
     historyLoaded.current.add(activeRoomId);

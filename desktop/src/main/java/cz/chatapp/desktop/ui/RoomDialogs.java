@@ -15,7 +15,6 @@ import javafx.geometry.Pos;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
-/** "Join or create a room" and "New direct message". */
 final class RoomDialogs {
     private RoomDialogs() {
     }

@@ -10,7 +10,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** Turns exceptions from the REST controllers into a status code and a plain-text message. */
 @RestControllerAdvice
 public class RestErrorHandler {
 

@@ -34,12 +34,6 @@ public class ChatMessageService {
     private final MessageQueueService messageQueueService;
     private final SimpMessagingTemplate messagingTemplate;
 
-    /**
-     * @return the message as stored: with its database id and the server's send time
-     * @throws IllegalArgumentException if the content or sender is invalid
-     * @throws NotFoundException if the room does not exist
-     * @throws ForbiddenException if the sender is not in the room
-     */
     @Transactional
     public PayloadMessage send(String senderName, Integer roomId, String content) {
         if (content == null || content.isBlank() || content.length() > Message.MAX_CONTENT_LENGTH) {

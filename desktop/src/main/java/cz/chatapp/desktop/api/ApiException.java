@@ -1,6 +1,5 @@
 package cz.chatapp.desktop.api;
 
-/** The server refused a request; {@code getMessage()} is its plain-text explanation. */
 public class ApiException extends RuntimeException {
     private final int status;
 

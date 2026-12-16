@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { API_URL } from './config';
 
-/** What login returns; the token goes into the Authorization header of every later call. */
 export interface Session {
   userId: string;
   username: string;
@@ -9,7 +8,6 @@ export interface Session {
   guest: boolean;
 }
 
-/** A group room, or a direct chat (then `name` is the other person). */
 export interface Room {
   roomId: number;
   name: string;
@@ -35,7 +33,6 @@ export const PUBLIC_ROOM_NAME = 'Public';
 
 export const http = axios.create({ baseURL: API_URL });
 
-/** The server explains refusals in plain text; this turns any failed call into a sentence to show. */
 export function errorText(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) return 'Cannot reach the server. Is the backend running?';
@@ -54,7 +51,6 @@ export const authApi = {
     http.post<Session>('/api/auth/guest', { nickname }).then(r => r.data),
 };
 
-/** Calls made as the logged-in user. */
 export function chatApi(session: Session) {
   const config = { headers: { Authorization: session.token } };
   return {
@@ -68,7 +64,6 @@ export function chatApi(session: Session) {
       http.post<Room>('/api/rooms/direct', { username }, config).then(r => r.data),
     users: () => http.get<User[]>('/api/users', config).then(r => r.data),
     history: (roomId: number) => http.get<ChatMessage[]>(`/api/rooms/${roomId}/messages`, config).then(r => r.data),
-    /** Takes the messages waiting in this user's RabbitMQ queue. */
     pickup: () => http.get<ChatMessage[]>('/api/queue', config).then(r => r.data),
   };
 }

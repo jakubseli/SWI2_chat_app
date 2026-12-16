@@ -15,12 +15,7 @@ import org.springframework.stereotype.Component;
 
 import java.security.Principal;
 
-/**
- * Checks the login token a client sends in the STOMP CONNECT frame (header "Authorization")
- * and remembers the user for the rest of the WebSocket session.
- * Guests log in too (POST /api/auth/guest), so a missing or wrong token is refused,
- * and the client knows to log in again.
- */
+/** Guests log in too (POST /api/auth/guest), so a CONNECT without a valid token is always refused. */
 @Component
 @AllArgsConstructor
 public class StompAuthInterceptor implements ChannelInterceptor {

@@ -1,4 +1,3 @@
-/** A stable color per name, so each person keeps the same avatar color. */
 export function nameColor(name: string): string {
   let hash = 0;
   for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) | 0;

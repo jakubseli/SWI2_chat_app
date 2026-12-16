@@ -15,7 +15,6 @@ import javafx.scene.layout.VBox;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-/** Log in, sign up (then log in) or join as a guest. */
 public class LoginView {
     private enum Mode { LOGIN, SIGNUP, GUEST }
 
@@ -83,7 +82,6 @@ public class LoginView {
         return root;
     }
 
-    /** E.g. "Your login expired" after the server refused the old login. */
     public void showMessage(String text) {
         showError(text);
     }

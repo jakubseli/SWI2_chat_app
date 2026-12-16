@@ -13,7 +13,6 @@ import org.springframework.stereotype.Controller;
 
 import java.security.Principal;
 
-/** Messages clients send over the WebSocket (STOMP). */
 @AllArgsConstructor
 @Controller
 public class ChatController {
@@ -25,7 +24,6 @@ public class ChatController {
         chatMessageService.send(sender.getName(), message.getRoomId(), message.getContent());
     }
 
-    /** Tells only the sender why their message was refused; they subscribe to /user/queue/errors. */
     @MessageExceptionHandler({IllegalArgumentException.class, ForbiddenException.class, NotFoundException.class})
     @SendToUser(destinations = "/queue/errors", broadcast = false)
     public String handleRefusedMessage(RuntimeException e) {

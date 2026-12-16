@@ -13,10 +13,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * A {@link UserToken} parameter means "logged in only" (see LoggedInUserResolver).
- * Errors (400, 401, 409) are turned into responses by {@link RestErrorHandler}.
- */
 @RestController
 @AllArgsConstructor
 public class UserController {

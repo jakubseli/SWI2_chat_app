@@ -29,8 +29,6 @@ import java.util.*;
 import java.util.function.Consumer;
 
 /**
- * The main window: rooms and direct chats on the left, the open chat on the right.
- * <p>
  * How messages arrive: the server puts each message into the RabbitMQ queue of every member
  * and nudges connected clients over the WebSocket; the client then picks its queue up (GET /api/queue).
  * Guests have no queue, so they read Public messages straight from the WebSocket.
@@ -107,8 +105,6 @@ public class ChatView {
             stomp.close();
         }
     }
-
-    // ---------- layout ----------
 
     private Node buildSidebar() {
         Label name = new Label(session.username());
@@ -191,7 +187,6 @@ public class ChatView {
         composer.setWrapText(true);
         composer.setPrefRowCount(2);
         composer.textProperty().addListener((obs, old, text) -> updateSendButton());
-        // Enter sends, Shift+Enter starts a new line
         composer.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.ENTER) {
                 e.consume();
@@ -222,8 +217,6 @@ public class ChatView {
         return new StackPane(chat, toast);
     }
 
-    // ---------- rooms ----------
-
     private void reloadRooms() {
         Fx.then(api.myRooms(), rooms -> {
             List<Room> sorted = new ArrayList<>(rooms);
@@ -239,7 +232,6 @@ public class ChatView {
         }, this::fail);
     }
 
-    /** Shows a room that was joined, created or started in a dialog. */
     void addAndOpen(Room room) {
         ObservableList<Room> list = room.direct() ? directRooms : groupRooms;
         if (!list.contains(room)) {
@@ -280,8 +272,6 @@ public class ChatView {
         }, this::fail);
     }
 
-    // ---------- messages ----------
-
     private void onConnected() {
         setConnected(true);
         stomp.subscribe("/chatroom/public", body -> Platform.runLater(() -> {
@@ -292,7 +282,6 @@ public class ChatView {
             }
         }));
         stomp.subscribe("/user/queue/notify", body -> Platform.runLater(this::pickup));
-        // the server explains here why it refused one of our messages
         stomp.subscribe("/user/queue/errors", body -> Platform.runLater(() -> showToast(body)));
         pickup(); // whatever arrived while we were away
     }
@@ -339,8 +328,6 @@ public class ChatView {
         }
     }
 
-    // ---------- status ----------
-
     private void setConnected(boolean connected) {
         connectionStatus.setVisible(!connected);
         updateSendButton();
@@ -357,7 +344,6 @@ public class ChatView {
         onSessionEnd.accept(null);
     }
 
-    /** A failed call: back to the login screen if the login expired, otherwise a message. */
     void fail(Throwable error) {
         if (ApiClient.isLoginExpired(error)) {
             onSessionEnd.accept("Your login expired. Please log in again.");
@@ -371,8 +357,6 @@ public class ChatView {
         toast.setVisible(true);
         toastTimer.playFromStart();
     }
-
-    // ---------- for RoomDialogs ----------
 
     ApiClient api() {
         return api;
@@ -389,8 +373,6 @@ public class ChatView {
     Window window() {
         return root.getScene().getWindow();
     }
-
-    // ---------- small helpers ----------
 
     private static Region spacer() {
         Region spacer = new Region();

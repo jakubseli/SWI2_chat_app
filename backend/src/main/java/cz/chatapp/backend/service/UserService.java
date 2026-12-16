@@ -25,10 +25,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final SessionService sessionService;
 
-    /**
-     * Creates the user, joins them to the Public room and creates their message queue.
-     * Transactional: if the queue cannot be created, the user is not saved either.
-     */
+    /** Transactional: if the queue cannot be created, the user is not saved either. */
     @Transactional
     public void registerUser(String username, String password) {
         String name = username.trim();
@@ -57,10 +54,7 @@ public class UserService {
         return sessionService.start(user);
     }
 
-    /**
-     * A guest picks a nickname and chats in the Public room without an account.
-     * Guests have no queue: they read Public messages straight from the WebSocket.
-     */
+    /** Guests have no queue: they read Public messages straight from the WebSocket. */
     @Transactional
     public UserToken loginAsGuest(String nickname) {
         String name = nickname.trim();
@@ -83,7 +77,6 @@ public class UserService {
         sessionService.end(token);
     }
 
-    /** Registered users, to start a direct chat with. */
     public List<UserDto> registeredUsers() {
         return userRepository.findByGuestFalseOrderByUsernameAsc().stream()
                 .map(UserDto::from)

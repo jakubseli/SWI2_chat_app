@@ -3,7 +3,6 @@ package cz.chatapp.backend.model.dto;
 import cz.chatapp.backend.model.entity.Message;
 import lombok.Data;
 
-/** A chat message as clients send it (roomId, content) and receive it (all fields). */
 @Data
 public class PayloadMessage {
     private Integer messageId; // null until saved; lets clients drop duplicates

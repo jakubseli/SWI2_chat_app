@@ -19,11 +19,10 @@ public class ChatUser {
     private UUID userId;
     @Column(nullable = false)
     private String username;
-    @JsonIgnore // never send passwords to clients
+    @JsonIgnore
     @Column(nullable = false)
     private String password; // BCrypt hash
 
-    /** Guests chat only in the Public room and cannot log in with a password. */
     @ColumnDefault("false") // fills the column for users created before it existed
     @Column(nullable = false)
     private boolean guest;

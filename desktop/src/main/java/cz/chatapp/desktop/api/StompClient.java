@@ -13,11 +13,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
-/**
- * STOMP over the JDK's own WebSocket client: connects with the login token, reconnects after
- * a lost connection, and hands each subscription's message bodies to its listener.
- * Callbacks run on a WebSocket thread, not the JavaFX thread.
- */
+/** Reconnects after a lost connection. Callbacks run on a WebSocket thread, not the JavaFX thread. */
 public class StompClient implements WebSocket.Listener {
     private static final long RECONNECT_SECONDS = 3;
 

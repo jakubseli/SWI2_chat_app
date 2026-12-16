@@ -1,0 +1,187 @@
+<mxfile host="drawio">
+  <diagram name="Architecture" id="arch">
+    <mxGraphModel dx="1800" dy="940" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="940" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ===== Back-end ===== -->
+        <mxCell id="be" value="&lt;b&gt;Back-end&lt;/b&gt; (Spring Boot 4, Java 21)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="20" y="40" width="800" height="600" as="geometry" />
+        </mxCell>
+        <mxCell id="auth" value="&lt;b&gt;Token auth&lt;/b&gt;&lt;br&gt;LoggedInUserResolver&lt;br&gt;(Authorization header)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="85" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="stompsec" value="&lt;b&gt;STOMP security&lt;/b&gt;&lt;br&gt;StompAuthInterceptor&lt;br&gt;(token on CONNECT)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="265" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="rest" value="&lt;b&gt;REST controllers&lt;/b&gt;&lt;br&gt;UserController · RoomController&lt;br&gt;RabbitMQController" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="310" y="90" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="stompc" value="&lt;b&gt;STOMP controller&lt;/b&gt;&lt;br&gt;ChatController&lt;br&gt;(/app/message)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="310" y="270" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="svc" value="&lt;b&gt;Services&lt;/b&gt;&lt;br&gt;UserService&lt;br&gt;RoomService&lt;br&gt;ChatMessageService&lt;br&gt;MessageQueueService&lt;br&gt;SessionService (tokens)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="170" width="210" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="repo" value="&lt;b&gt;Repositories&lt;/b&gt;&lt;br&gt;Spring Data JPA&lt;br&gt;(ChatUser, ChatRoom, Message)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="310" y="500" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="broker" value="&lt;b&gt;STOMP broker&lt;/b&gt; (simple)&lt;br&gt;/chatroom/public&lt;br&gt;/user/queue/notify&lt;br&gt;/user/queue/errors" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="460" width="190" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rabbit" value="&lt;b&gt;RabbitMQ&lt;/b&gt;&lt;br&gt;direct exchange chat.exchange&lt;br&gt;one queue per user,&lt;br&gt;bound once per room" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="700" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="pg" value="PostgreSQL&lt;br&gt;database" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;" vertex="1" parent="1">
+          <mxGeometry x="355" y="690" width="130" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- back-end edges -->
+        <mxCell id="e_auth_rest" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="auth" target="rest">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_sec_stompc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="stompsec" target="stompc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_rest_svc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="rest" target="svc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_stompc_svc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0;exitY=0.5;entryX=1;entryY=0.9;" edge="1" parent="1" source="stompc" target="svc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_svc_repo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0.6;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="svc" target="repo">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_svc_broker" value="push" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0.9;exitY=1;entryX=0;entryY=0.11;labelBackgroundColor=#ffffff;fontSize=11;" edge="1" parent="1" source="svc" target="broker">
+          <mxGeometry x="0.3" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_broker_sec" value="outbound frames" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;dashed=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;labelBackgroundColor=#ffffff;fontSize=11;" edge="1" parent="1" source="broker" target="stompsec">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_svc_rabbit" value="AMQP&lt;br&gt;publish / pick up" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;exitX=0.3;exitY=1;entryX=0.32;entryY=0;labelBackgroundColor=#ffffff;fontSize=11;" edge="1" parent="1" source="svc" target="rabbit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_repo_pg" value="JPA / Hibernate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;exitX=0.5;exitY=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;fontSize=11;" edge="1" parent="1" source="repo" target="pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ===== Client machine ===== -->
+        <mxCell id="client" value="Client machine" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="960" y="10" width="800" height="900" as="geometry" />
+        </mxCell>
+
+        <!-- web client -->
+        <mxCell id="web" value="&lt;b&gt;Web client&lt;/b&gt; (React 19 + TypeScript + MUI, Vite)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="990" y="50" width="740" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="wapi" value="&lt;b&gt;API&lt;/b&gt;&lt;br&gt;api.ts (axios)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="110" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="wstomp" value="&lt;b&gt;STOMP client&lt;/b&gt;&lt;br&gt;@stomp/stompjs + SockJS" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="260" width="180" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="wview" value="&lt;b&gt;View / Controller&lt;/b&gt; (tsx)&lt;br&gt;App · AuthPage · ChatPage&lt;br&gt;Sidebar · MessageList&lt;br&gt;Composer · RoomDialogs" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="170" width="210" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="wstate" value="&lt;b&gt;App state&lt;/b&gt;&lt;br&gt;session, rooms, messages,&lt;br&gt;unread (useState)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="100" width="180" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="wutil" value="&lt;b&gt;Utils&lt;/b&gt;&lt;br&gt;util.ts (colours, time)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="210" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="wls" value="LocalStorage&lt;br&gt;(session)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;" vertex="1" parent="1">
+          <mxGeometry x="1545" y="320" width="130" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="wuser" value="User (browser)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1350" y="340" width="30" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_wview_wapi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0;exitY=0.2;entryX=1;entryY=0.5;" edge="1" parent="1" source="wview" target="wapi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_wview_wstomp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;exitX=0;exitY=0.8;entryX=1;entryY=0.5;" edge="1" parent="1" source="wview" target="wstomp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_wview_wstate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;exitX=1;exitY=0.2;entryX=0;entryY=0.5;" edge="1" parent="1" source="wview" target="wstate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_wview_wutil" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=1;exitY=0.6;entryX=0;entryY=0.5;" edge="1" parent="1" source="wview" target="wutil">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_wview_wls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;exitX=1;exitY=0.9;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="wview" target="wls">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_wuser_wview" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="wuser" target="wview">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- desktop client -->
+        <mxCell id="desk" value="&lt;b&gt;Desktop client&lt;/b&gt; (JavaFX 21)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=none;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="990" y="480" width="740" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="dapi" value="&lt;b&gt;ApiClient&lt;/b&gt;&lt;br&gt;java.net.http + Jackson" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="530" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="dstomp" value="&lt;b&gt;StompClient&lt;/b&gt;&lt;br&gt;JDK WebSocket +&lt;br&gt;own STOMP codec" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="680" width="180" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="dview" value="&lt;b&gt;View / Controller&lt;/b&gt;&lt;br&gt;ChatDesktopApp&lt;br&gt;LoginView · ChatView&lt;br&gt;RoomDialogs" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="590" width="210" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="dmodel" value="&lt;b&gt;Model&lt;/b&gt;&lt;br&gt;Session · Room · ChatMessage&lt;br&gt;Inbox (order, unread)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="530" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="dutil" value="&lt;b&gt;Utils&lt;/b&gt;&lt;br&gt;Fx · Avatars · chat.css" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="660" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="duser" value="User" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1350" y="770" width="30" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_dview_dapi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0;exitY=0.2;entryX=1;entryY=0.5;" edge="1" parent="1" source="dview" target="dapi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dview_dstomp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;exitX=0;exitY=0.8;entryX=1;entryY=0.5;" edge="1" parent="1" source="dview" target="dstomp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dview_dmodel" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;exitX=1;exitY=0.2;entryX=0;entryY=0.5;" edge="1" parent="1" source="dview" target="dmodel">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dview_dutil" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=1;exitY=0.7;entryX=0;entryY=0.5;" edge="1" parent="1" source="dview" target="dutil">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_duser_dview" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="duser" target="dview">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ===== client <-> back-end ===== -->
+        <mxCell id="e_wapi_auth" value="REST + token" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.5;entryX=1;entryY=0.69;labelBackgroundColor=#ffffff;fontSize=11;" edge="1" parent="1" source="wapi" target="auth">
+          <mxGeometry x="-0.4" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_wstomp_sec" value="STOMP over SockJS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.5;entryX=1;entryY=0.375;labelBackgroundColor=#ffffff;fontSize=11;" edge="1" parent="1" source="wstomp" target="stompsec">
+          <mxGeometry x="-0.4" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dapi_auth" value="REST + token" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.5;entryX=1;entryY=0.3;labelBackgroundColor=#ffffff;fontSize=11;" edge="1" parent="1" source="dapi" target="auth">
+          <mxGeometry x="-0.75" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="860" y="560" />
+              <mxPoint x="860" y="109" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_dstomp_sec" value="STOMP over WebSocket" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;startArrow=classic;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.5;entryX=1;entryY=0.75;labelBackgroundColor=#ffffff;fontSize=11;" edge="1" parent="1" source="dstomp" target="stompsec">
+          <mxGeometry x="-0.75" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="845" y="715" />
+              <mxPoint x="845" y="325" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

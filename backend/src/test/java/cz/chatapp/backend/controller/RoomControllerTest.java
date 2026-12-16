@@ -26,7 +26,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Checks that /api/rooms needs a login and maps errors to the right status codes. */
 @WebMvcTest(RoomController.class)
 @Import(SessionService.class)
 class RoomControllerTest {
